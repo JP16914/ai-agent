@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DevFlow Cat">
+  <rect width="64" height="64" rx="12" fill="#17202a"/>
+  <path d="M18 27 25 13 31 27Z" fill="#f2a65a"/>
+  <path d="M33 27 39 13 46 27Z" fill="#f2a65a"/>
+  <circle cx="32" cy="36" r="18" fill="#f2a65a"/>
+  <ellipse cx="25" cy="34" rx="3" ry="4" fill="#101827"/>
+  <ellipse cx="39" cy="34" rx="3" ry="4" fill="#101827"/>
+  <path d="M30 40h4l-2 3Z" fill="#ef7f7b"/>
+  <path d="M18 39h10M36 39h10M19 44h9M36 44h9" stroke="#7a3f19" stroke-width="2" stroke-linecap="round"/>
+</svg>

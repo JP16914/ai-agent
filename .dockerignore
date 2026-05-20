@@ -1,0 +1,14 @@
+.env
+.env.local
+.env.*.local
+.git
+.next
+coverage
+dev-server.err.log
+dev-server.log
+dist
+Dockerfile
+node_modules
+npm-debug.log*
+out
+*.tsbuildinfo

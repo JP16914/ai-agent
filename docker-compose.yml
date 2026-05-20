@@ -1,0 +1,30 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devflow-agent-app
+    depends_on:
+      - mongodb
+    environment:
+      APP_BASE_URL: http://localhost:3000
+      AGENT_REQUIRE_WRITE_APPROVAL: "true"
+      MAX_AGENT_ACTIONS_PER_RUN: "3"
+      MONGODB_DB_NAME: devflow_agent
+      MONGODB_URI: mongodb://mongodb:27017/devflow_agent
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:7
+    container_name: devflow-agent-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - devflow_mongodb_data:/data/db
+
+volumes:
+  devflow_mongodb_data:
