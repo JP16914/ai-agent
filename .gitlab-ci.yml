@@ -1,0 +1,75 @@
+# GitLab CI/CD pipeline
+# Runs on every push and every Merge Request.
+# Required checks before merging into main: lint, typecheck, test, build.
+
+image: node:24-alpine
+
+stages:
+  - install
+  - check
+  - build
+
+# Cache npm install across jobs in the same pipeline
+.npm_cache: &npm_cache
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - node_modules/
+    - .npm/
+  policy: pull
+
+variables:
+  NPM_CONFIG_CACHE: ".npm"
+
+# ---------- install ----------
+install:
+  stage: install
+  cache:
+    <<: *npm_cache
+    policy: pull-push
+  script:
+    - npm ci --prefer-offline --no-audit --no-fund
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+# ---------- check ----------
+lint:
+  stage: check
+  needs: ["install"]
+  cache: *npm_cache
+  script:
+    - npm run lint
+
+typecheck:
+  stage: check
+  needs: ["install"]
+  cache: *npm_cache
+  script:
+    - npm run typecheck
+
+test:
+  stage: check
+  needs: ["install"]
+  cache: *npm_cache
+  script:
+    - npm test
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+    expire_in: 1 week
+
+# ---------- build ----------
+build:
+  stage: build
+  needs: ["lint", "typecheck", "test"]
+  cache: *npm_cache
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - .next/
+    expire_in: 1 day

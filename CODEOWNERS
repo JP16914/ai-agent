@@ -1,0 +1,35 @@
+# Code owners — auto-assigned as reviewers when MRs touch these paths.
+#
+# Replace @thiennguyentam56 / @partner-username with the real GitLab handles.
+# When you don't know your partner's handle yet, leave just yourself —
+# you can edit this any time.
+#
+# Syntax: <path-glob>  <@user1> <@user2>
+
+# Global fallback — every MR gets at least these reviewers
+*                       @thiennguyentam56
+
+# Frontend
+/src/app/                @thiennguyentam56
+/src/components/         @thiennguyentam56
+/public/                 @thiennguyentam56
+*.css                    @thiennguyentam56
+*.tsx                    @thiennguyentam56
+
+# Backend
+/src/app/api/            @thiennguyentam56
+/src/lib/                @thiennguyentam56
+
+# Tests
+/tests/                  @thiennguyentam56
+
+# Infra / tooling
+/Dockerfile              @thiennguyentam56
+/docker-compose.yml      @thiennguyentam56
+/.gitlab-ci.yml          @thiennguyentam56
+/.gitlab/                @thiennguyentam56
+/package.json            @thiennguyentam56
+/package-lock.json       @thiennguyentam56
+
+# Docs
+*.md                     @thiennguyentam56
