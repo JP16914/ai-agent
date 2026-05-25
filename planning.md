@@ -1,245 +1,340 @@
 # DevFlow Agent Planning
 
-Date: 2026-05-18
+**Date**: 2026-05-18  
+**Updated**: 2026-05-25  
+**Source concept**: DevFlow Agent - Autonomous codebase analysis and issue creation
 
-Source concept: `C:\Users\thien\Downloads\devflow_agent_ai_project_concept.md`
+---
 
-## Goal
+## Project Goal
 
-DevFlow Agent is an AI sprint, code-risk, bug-memory, and release-readiness manager for small engineering teams. The MVP must prove that the agent moves beyond chat by reading real GitLab project data, using MongoDB project memory, calculating release risk, creating approved GitLab action items, and saving a release report.
+DevFlow Agent is an **AI autonomous agent** that:
 
-The planning rule for this project is simple: every feature gets a test plan before code is written. If a function cannot be tested, it is not ready to build.
+1. Reads project documentation and entire codebase
+2. Analyzes code for problems (quality, tests, performance, security)
+3. **Automatically creates** GitHub/GitLab issues for detected problems
+4. Continuously monitors your project
+5. **Automatically closes** issues when problems are fixed
+6. Stores analysis history in MongoDB for trend detection
 
-## Product Rules
+**Key principle**: The agent takes action autonomously. User approval is only required for destructive operations (issue deletion, code modification).
 
-1. Build the release-readiness workflow first because it demonstrates the strongest multi-step agent behavior.
-2. Keep the user in control before writes to GitLab, especially issue creation, comments, assignments, label changes, and bulk updates.
-3. Store durable project memory in MongoDB so the agent can compare today's risk against previous bugs and release reports.
-4. Treat GitLab as the live project source of truth and MongoDB as the long-term memory layer.
-5. Make cost visible before deployment, and set budget alerts before the first public demo.
-6. Do not add frontend decoration unless it helps the team understand sprint status, risk, blockers, or release readiness.
+---
 
 ## MVP Success Criteria
 
-The first successful demo is:
+### First Scenario: User Submits Project Link
 
-```text
-User asks: "Are we ready for release this Friday?"
-
-Agent:
-1. Reads GitLab issues, merge requests, commits, and pipeline status.
-2. Reads MongoDB bug memory and prior release reports.
-3. Detects release blockers and repeated bug patterns.
-4. Calculates a release readiness score.
-5. Asks approval before creating GitLab tasks.
-6. Creates 2-3 missing GitLab issues after approval.
-7. Saves the release report to MongoDB.
-8. Returns a clear summary with score, blockers, created tasks, and next steps.
+**User action**:
+```
+"Analyze: https://github.com/my-team/my-app"
 ```
 
-MVP is successful when the above workflow passes end-to-end tests in a seeded demo project and produces the same score from the same input data on repeated runs.
+**Agent must complete** (autonomously, no user approval):
 
-## Function Planning
+1. ✅ Fetch and read README.md and markdown documentation
+2. ✅ Understand project goal and architecture from docs
+3. ✅ Recursively crawl entire codebase (all code files)
+4. ✅ Read GitHub Projects or GitLab Milestones (sprint board)
+5. ✅ Identify code problems:
+   - Code quality issues (optimization, anti-patterns, bad practices)
+   - Test coverage gaps (untested or under-tested files)
+   - Performance bottlenecks (slow algorithms, inefficient code)
+   - Security vulnerabilities
+6. ✅ Verify codebase/sprint alignment:
+   - Are sprint issues related to actual code changes?
+   - Are there orphaned issues in sprint with no code?
+   - Are there hidden problems in code not tracked in sprint?
+7. ✅ **Automatically create** 3-5 GitHub/GitLab issues with:
+   - Clear title and description
+   - File paths and line numbers
+   - Severity level (critical, high, medium, low)
+   - Recommended fix or workaround
+8. ✅ Save analysis snapshot to MongoDB:
+   - Codebase state (file count, complexity, test coverage %)
+   - Issues found and created
+   - Sprint board state
+   - Timestamp
+9. ✅ Return human-readable summary:
+   ```
+   "Analyzed: 150 files. Found: 3 optimization issues, 1 test gap, 1 performance issue.
+    Created 5 GitHub issues. Analysis saved.
+    Run again next week to detect fixes and find new problems."
+   ```
 
-| Function | Goal | Test before coding | Rule and goal match | Deployment cost notes |
+MVP is successful when this workflow runs **end-to-end with zero user approvals**.
+
+### Second Scenario: User Re-Submits Same Link (One Week Later)
+
+**User action**:
+```
+"Analyze: https://github.com/my-team/my-app"
+```
+
+**Agent must**:
+
+1. ✅ Re-read README and codebase (full refresh)
+2. ✅ Compare current state vs. previous MongoDB snapshot
+3. ✅ Detect which issues were fixed:
+   - Compare old issue code against new codebase
+   - If code no longer matches problem description, issue is fixed
+4. ✅ **Automatically move fixed issues**:
+   - Update GitHub/GitLab issue status from "To Do" → "Done/Resolved"
+   - Add comment: "Fixed in commit: [hash]. Closed by DevFlow Agent."
+   - Remove from sprint board (optional: archive instead)
+5. ✅ Find new problems in new/modified code
+6. ✅ **Automatically create** issues for new problems
+7. ✅ Generate trend report:
+   ```
+   "Compared to 1 week ago:
+    - 2 issues fixed and closed
+    - 1 new optimization issue found
+    - Test coverage: 65% → 68% ✅
+    - Code complexity: stable
+   ```
+
+MVP is successful when users see their issues automatically fixed and closed as they push code.
+
+---
+
+## Core Features (MVP Scope)
+
+| Feature | Owner | Test Plan | Required | Status |
 |---|---|---|---|---|
-| Agent Orchestrator | Convert a user goal into a safe multi-step plan and route work to the right tools. | Golden prompt tests for release, sprint, code-risk, and bug-investigation intents. Mock tool-call tests to confirm read actions happen before write actions. | Matches multi-step mission and keeps the user in control. | Gemini/Agent Platform token cost. Agent Engine runtime may be free at small scale, then billed by vCPU/RAM, sessions, and memory events. |
-| GitLab MCP Connector | Read issues, merge requests, commits, pipelines, labels, assignees, and due dates. Create or update GitLab records only after approval. | Contract tests with recorded GitLab responses. Permission tests for read-only token and write token. Idempotency tests so duplicate issues are not created. | Matches partner MCP requirement and "beyond chat" requirement. | GitLab Free is enough for a student demo if storage/users stay inside limits. Paid tiers may be needed for larger private teams or advanced governance. |
-| MongoDB Memory Layer | Store projects, sprint reports, bug memory, release reports, risk patterns, and daily summaries. | Schema validation tests, index tests, duplicate bug-pattern tests, and migration tests. | Matches persistent memory goal and repeated-bug prevention. | MongoDB Atlas M0 is free for demo. Flex or M10 should be planned for production. |
-| Release Readiness Checker | Produce 0-100 readiness score, status label, blockers, and recommended actions. | Unit tests for each scoring deduction. Snapshot tests for full report output. Edge tests for missing pipeline, no issues, no previous bugs, and conflicting due dates. | This is the main MVP function and strongest demo. | Mostly model tokens plus database reads. Use deterministic scoring in code to reduce LLM cost. |
-| Code Risk Detector | Identify risky changed files, missing tests, repeated bug patterns, and review needs. | File-path classifier tests, MR-without-tests tests, repeated-bug matching tests, and false-positive tests. | Supports QA assistant goal and release safety. | Keep risk detection rule-based first; call Gemini only for explanation and prioritization. |
-| Sprint Planner | Group open work by priority, overdue status, assignment, team capacity, and prior velocity. | Tests for overdue detection, unassigned detection, velocity cap calculation, and sprint recommendation ordering. | Supports project manager goal for small teams. | Low model cost if grouping is deterministic and summary is LLM-generated. |
-| Bug Memory System | Save bug root causes and use them to warn about repeated mistakes. | CRUD tests, severity validation, related-file matching, and regression-link tests. | Matches long-term memory requirement. | MongoDB storage grows slowly. Add TTL only for low-value raw logs, not curated bug memory. |
-| GitLab Action Writer | Create issues, comments, labels, and assignments with approval and deduplication. | Approval-gate tests, idempotency tests, duplicate title tests, rollback/undo note tests, and audit log tests. | Matches "performs real tasks" while respecting safety rules. | GitLab API usage usually no direct cost, but CI minutes/storage can cost money if workflows trigger pipelines. |
-| Frontend Dashboard | Let users see release score, sprint plan, blockers, GitLab actions, bug memory, and settings. | Component tests, accessibility checks, Playwright flows, responsive layout screenshots, and empty/error/loading states. | Makes the demo understandable to judges and useful to teams. | Static Next.js pages can be served cheaply; Cloud Run or Vercel-style hosting should remain low cost for demo traffic. |
-| 3D Meme Character | Add a small expressive character that reacts to risk states without distracting from the engineering workflow. | Visual smoke tests, reduced-motion tests, canvas nonblank checks, performance budget tests, and license verification. | Supports frontend identity while staying product-relevant. | Three.js runs client-side. Cost is mainly bundle size and asset bandwidth/CDN. |
-| CI/CD and Deployment | Build, test, scan, containerize, deploy, monitor, and back up the app safely. | Pipeline tests for lint, typecheck, unit, integration, container build, smoke test, and rollback. | Matches the full-stack production goal. | Cloud Build, Artifact Registry, Cloud Run, logging, and monitoring can add cost beyond free tiers. |
+| **Read Project README** | Backend | Markdown parsing tests, assertion tests | ✅ Yes | 🚧 Planned |
+| **Crawl Full Codebase** | Backend | File recursion tests, size limit tests | ✅ Yes | 🚧 Planned |
+| **Analyze Code Issues** | Backend | Issue detection unit tests, false-positive tests | ✅ Yes | 🚧 Planned |
+| **Fetch GitHub/GitLab Data** | Backend | API contract tests, pagination tests | ✅ Yes | ✅ Done |
+| **Read Sprint Board** | Backend | Milestone/project parsing tests | ✅ Yes | 🚧 Planned |
+| **Verify Alignment** | Backend | Matching algorithm tests | ✅ Yes | 🚧 Planned |
+| **Auto Create Issues** | Backend | Issue creation tests, dedup tests | ✅ Yes | 🚧 Planned |
+| **Auto Update Issue Status** | Backend | Status detection tests, update tests | ✅ Yes | 🚧 Planned |
+| **Continuous Monitoring** | Backend | Scheduler tests, comparison tests | ✅ Yes | 📋 Phase 2 |
+| **MongoDB Persistence** | Backend | Schema validation, index tests | ✅ Yes | ✅ Done |
+| **Trend Detection** | Backend | Trend calculation tests | ✅ Yes | 📋 Phase 2 |
+| **Chat UI with Upload** | Frontend | Component tests, upload tests | ✅ Yes | ✅ Done |
+| **Analysis Results Display** | Frontend | Report rendering tests | ⚠️ Nice | 🚧 Phase 3 |
+
+---
+
+## Approval Gates (When User Approval IS Required)
+
+The agent operates autonomously for **reads and issue creation**. User approval is required for:
+
+- ❌ Closing or deleting issues (user controls resolution)
+- ❌ Modifying existing issues created by user
+- ❌ Changing issue assignments or moving to other teams
+- ❌ Bulk operations (closing 100+ issues at once)
+- ❌ API token revocation or credential changes
+
+---
 
 ## Testing Strategy
 
-Testing must be planned before implementation. Each issue or task should include:
+Every feature must have tests written **before** implementation.
 
-```text
-Feature:
-Expected behavior:
-Unit tests:
-Contract tests:
-Integration tests:
-E2E tests:
-Security tests:
-Performance/cost tests:
-Acceptance criteria:
-```
+### Test Layers
 
-### Required Test Layers
-
-| Layer | Purpose | MVP examples |
+| Layer | Purpose | Examples |
 |---|---|---|
-| Unit | Verify deterministic logic without external services. | Scoring deductions, due-date math, file-risk classifier, schema validators. |
-| Contract | Prove the app uses GitLab MCP and MongoDB MCP consistently. | Mocked GitLab issue/MR/pipeline responses and MongoDB inserts. |
-| Integration | Prove real services work in a sandbox. | Developer-provided sample files plus connected GitLab/MongoDB sandbox services. |
-| End-to-end | Prove a user can complete the core workflow. | "Ready for release Friday" command creates an approved report and tasks. |
-| Security | Prove secrets and write actions are controlled. | Token redaction, role checks, approval gates, audit logs. |
-| Cost/performance | Prove the app can run inside demo budget. | Token budget tests, request-duration checks, Cloud Run memory/CPU profile. |
+| **Unit** | Verify deterministic logic without external services | File parsing, issue detection, status matching logic |
+| **Contract** | Verify API responses are handled correctly | Mock GitHub/GitLab API responses, MongoDB schema |
+| **Integration** | Verify real services work together | Real GitHub repo + real MongoDB (test environment) |
+| **End-to-end** | Verify complete user workflow | "Submit link → Get results → See issues created" |
+| **Security** | Verify tokens/secrets are protected | Token redaction, permission checks |
+| **Performance** | Verify within cost/time budgets | Codebase size limits, analysis time caps |
 
-### Release Readiness Test Matrix
+### Codebase Analysis Test Matrix
 
-| Scenario | Expected score behavior |
+| Scenario | Expected Behavior |
 |---|---|
-| No blockers, reviewed MRs, passing pipeline, tests updated, checklist complete | 90-100, `ready` |
-| One critical issue open | subtract 20, blocker listed |
-| Failed pipeline | subtract 10 per failed pipeline signal |
-| Unreviewed MR | subtract 10 per unreviewed MR |
-| Risky files changed without tests | subtract 10 and suggest regression tests |
-| Overdue issue | subtract 5 per issue |
-| Missing rollback checklist | subtract 10 |
-| Outdated deployment docs | subtract 5 |
+| 10 files, all tested, no issues | Score: 100%, no issues created |
+| 50 files, 30% untested | Creates test-coverage issues for untested files |
+| File with obvious optimization | Creates optimization issue with recommendation |
+| Same problem detected twice | Dedup: only create issue once |
+| Problem fixed in commit | Auto-detect fix, close issue, add comment |
+| New problem introduced | Create new issue for new problem |
+| 200+ files (large codebase) | Process incrementally, don't timeout |
+| No README found | Create issue: "Add README.md for project documentation" |
 
-## Cost Plan
-
-Costs must be reviewed again before deployment because cloud pricing can change.
-
-### Current pricing signals checked on 2026-05-18
-
-| Service | Current planning note |
-|---|---|
-| Cloud Run | Request-based services include a monthly free tier of 180,000 vCPU-seconds, 360,000 GiB-seconds, and 2 million requests in Tier 1 pricing regions. Past that, active CPU is listed at $0.000024 per vCPU-second, active memory at $0.0000025 per GiB-second, and requests at $0.40 per million. |
-| Vertex AI Agent Engine | Runtime has a monthly free tier of 50 vCPU-hours and 100 GiB-hours. After that, runtime is $0.0864 per vCPU-hour and $0.009 per GiB-hour. Sessions are $0.25 per 1,000 stored events. Memory Bank is $0.25 per 1,000 memories stored per month and $0.50 per 1,000 memories returned, with the first 1,000 returned memories free. |
-| Gemini 2.5 Flash on Agent Platform | Standard pricing lists text/image/video input at $0.30 per 1M tokens and text output at $2.50 per 1M tokens. Flash-Lite is cheaper at $0.10 input and $0.40 output per 1M tokens. Pro is much more expensive and should be reserved for hard reasoning. |
-| MongoDB Atlas | M0 is free forever with 512 MB storage. Flex starts at $0.011/hour and can run roughly $8-$30/month. Dedicated M10 starts around $0.08/hour or $56.94/month. |
-| GitLab | GitLab.com Free has project storage limits and a 5-user private top-level group limit. Extra storage is listed at $5/month per 10 GiB, billed annually. |
-
-### Demo budget target
-
-For a classroom or hackathon demo, target $0-$10/month:
-
-1. MongoDB Atlas M0.
-2. Cloud Run request-based service inside free tier.
-3. Gemini 2.5 Flash-Lite for classification and Gemini 2.5 Flash only for final summaries.
-4. No always-on minimum Cloud Run instances.
-5. No Agent Engine sessions or memory bank unless needed for the demo.
-6. GitLab Free project with seeded demo data.
-
-### MVP production estimate
-
-Assumption: 1,000 workflow runs/month, each using about 30K input tokens and 3K output tokens on Gemini 2.5 Flash.
-
-| Item | Rough monthly estimate |
-|---|---:|
-| Gemini 2.5 Flash tokens | about $16.50 |
-| Cloud Run API/backend | about $0-$5 at low traffic |
-| MongoDB Atlas Flex | about $8-$30 |
-| GitLab | $0 if free tier is enough |
-| Logging/Artifact Registry/Cloud Build buffer | about $5-$20 |
-| Total planning range | about $30-$75/month |
-
-This estimate excludes heavy Agent Engine sessions/memory usage. At scale, session and memory events can dominate cost, so retention and retrieval limits are required before production.
+---
 
 ## Implementation Phases
 
-### Phase 0: Project Setup
+### Phase 0: Project Foundation ✅ DONE
 
-Goal: create the repo, environment, baseline CI, local dev setup, and test harness.
+**Goal**: Scaffold the project and prove basic functionality.
 
-Testing before coding:
+**Deliverables**:
+- ✅ TypeScript/Next.js scaffold
+- ✅ Dev, build, typecheck, lint, test scripts
+- ✅ Environment validation
+- ✅ File upload interface
+- ✅ MongoDB connection
+- ✅ Release readiness scoring engine
+- ✅ GitHub/GitLab data fetching framework
 
-1. Verify `npm test`, `npm run lint`, and `npm run typecheck` exist before business logic lands.
-2. Add an empty-state project review UI that waits for real uploaded files or connected services.
-3. Add secret scanning and environment validation.
+**Done when**: App builds, tests pass, no errors on startup.
 
-Done when the empty app can build, test, and run locally.
+### Phase 1: MVP Backend 🚧 IN PROGRESS
 
-### Phase 1: MVP Backend
+**Goal**: Implement autonomous issue creation from codebase analysis.
 
-Goal: implement release readiness from developer-provided files and connected GitLab/MongoDB data.
+**Deliverables**:
+- 🚧 README/markdown parsing
+- 🚧 Full codebase crawler (recursive file reading)
+- 🚧 Code issue analyzer (quality, tests, performance, security)
+- 🚧 Sprint board reader (GitHub Projects / GitLab Milestones)
+- 🚧 Alignment verifier (codebase vs. sprint match)
+- 🚧 Issue auto-creator (GitHub/GitLab API writes)
+- 🚧 Issue deduplicator (prevent duplicate issues)
+- 🚧 Codebase snapshot storage (MongoDB)
 
-Testing before coding:
+**Tests required before code**:
+- Unit tests for each analyzer (issue detection)
+- Contract tests for GitHub/GitLab API usage
+- Integration test with sample project
+- End-to-end test: submit link → get issues created
 
-1. Unit tests for scoring.
-2. Contract tests for MCP tool response shapes.
-3. Integration test with seeded project data.
-4. Snapshot test for final report.
+**Done when**: Can submit a project link and get 3-5 issues created automatically.
 
-Done when the release command produces deterministic score, blockers, and recommended GitLab issues.
+### Phase 2: Autonomous Monitoring 📋 PLANNED
 
-### Phase 2: Safe GitLab Writes
+**Goal**: Continuous monitoring and auto-status updates.
 
-Goal: create approved GitLab issues and audit all write actions.
+**Deliverables**:
+- Scheduled analyzer (daily/weekly project re-check)
+- State comparison engine (current vs. previous snapshot)
+- Fix detection (match problem code against new commits)
+- Status auto-updater (move issues to "Done" when fixed)
+- Trend analyzer (code health over time)
+- Trend reporter (email/dashboard with trends)
 
-Testing before coding:
+**Done when**: User submits link again, issues auto-close as problems are fixed.
 
-1. Approval-gate tests.
-2. Duplicate issue prevention.
-3. Permission failure handling.
-4. Audit log persistence.
+### Phase 3: Frontend Polish 📋 PLANNED
 
-Done when no write action can happen without explicit user approval.
+**Goal**: Make results clear and actionable.
 
-### Phase 3: Frontend Demo UI
+**Deliverables**:
+- Analysis history timeline
+- Code health trend dashboard
+- Issue creation log with links
+- Status update history
+- Comparison view (week-over-week changes)
 
-Goal: build the dashboard, release report, action list, bug memory view, and settings.
+**Done when**: Users can see why issues were created and track progress.
 
-Testing before coding:
+### Phase 4: Cost Optimization & Deployment 📋 PLANNED
 
-1. Component tests for all states.
-2. Playwright E2E for the release-readiness flow.
-3. Responsive screenshot checks.
-4. Accessibility checks for keyboard and screen reader basics.
+**Goal**: Prepare for production.
 
-Done when a judge can understand before/after state without reading logs.
+**Deliverables**:
+- Cost guards and token budgets
+- Container build and Cloud Run setup
+- Secret management (Secret Manager)
+- Monitoring and alerting
+- Backup and restore tests
+- Rollback procedures
 
-### Phase 4: 3D Character and Polish
+---
 
-Goal: add a lightweight open-source 3D character that reflects agent status.
+## Cost Plan
 
-Testing before coding:
+Costs estimated for **1,000 project analyses per month** (avg. 50 files each).
 
-1. License check for the model and code.
-2. Canvas nonblank test.
-3. Reduced-motion fallback.
-4. Bundle-size budget.
-5. Mobile performance check.
+### Pricing Reference (checked 2026-05-25)
 
-Done when the character improves clarity without slowing the app or distracting from task work.
+| Service | Unit | Rate | Est. Monthly |
+|---|---|---|---|
+| **Model API (Gemini)** | 1M input tokens | $0.075 | $10–$20 |
+| | 1M output tokens | $0.30 | $5–$10 |
+| **Cloud Run** | CPU-seconds | $0.000024/sec | $2–$5 |
+| | Memory | $0.0000025/GiB-sec | $1–$2 |
+| **MongoDB Atlas** | Flex (pay-as-you-go) | $0.011/hour | $8–$30 |
+| **GitHub/GitLab** | Free tier | $0 | $0 |
+| **Logging & Monitoring** | Cloud Logging | $0.50/GB | $3–$5 |
+| | Error Reporting | Free | $0 |
+| **Total (MVP)** | | | **$30–$75/month** |
 
-### Phase 5: Deployment and Demo Prep
+### Budget Controls
 
-Goal: deploy to Google Cloud, seed demo data, verify cost controls, and prepare the script.
+To stay within $30–$60/month budget:
 
-Testing before coding:
+1. **Model optimization**: Use deterministic code for issue detection, LLM only for summaries
+2. **Batch operations**: Analyze 10–50 files per request (don't analyze 1 file at a time)
+3. **Cache results**: Store codebase analysis for 24 hours before re-analyzing
+4. **Scale-to-zero**: Cloud Run instances shut down when not processing
+5. **Limit monitoring**: Daily checks, not per-commit checks initially
+6. **MongoDB**: Use M0 free tier or Flex ($8–$10/month)
 
-1. Container build test.
-2. Cloud Run smoke test.
-3. Rollback test.
-4. Backup/restore test for MongoDB data.
-5. Budget alert and log redaction test.
-
-Done when the deployed demo can run twice with the same result and no secret leakage.
+---
 
 ## Risk Register
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Agent creates too many GitLab issues | Team trust loss | Approval gates, max issue count, dedupe, audit logs. |
-| LLM gives inconsistent scores | Demo confusion | Deterministic scoring in backend; LLM only explains. |
-| Cloud cost spikes | Budget damage | Use Flash-Lite/Flash, token caps, Cloud Run scale-to-zero, budget alerts. |
-| MongoDB memory becomes noisy | Bad recommendations | Curated bug memory schema, severity labels, review workflow. |
-| GitLab permissions are too broad | Security risk | Separate read and write tokens, least privilege, secret rotation. |
-| Frontend 3D asset distracts or slows app | Poor UX | Keep character small, optional, lazy-loaded, reduced-motion compatible. |
-| Demo depends on live flaky services | Demo failure | Approved sample project data, replay mode, sandbox backup data. |
+| Agent creates low-quality issues | Team distrust | Implement review: manually verify first 10 issues before auto-create |
+| Agent duplicates same issue repeatedly | Spam | Deduplication: check existing GitHub/GitLab issues before creating |
+| Analysis takes too long (>5 min) | Poor UX | Timeouts: kill analysis if > 300 files or > 5 minutes elapsed |
+| Cost spikes on large repos | Budget overrun | File limit: skip analysis if > 500 files, suggest archive/split |
+| Auto-close fixes wrong issue | Broken sprint | Review: Manual approval for status updates in Phase 2, not Phase 1 MVP |
+| GitHub/GitLab API rate limits | Analysis fails | Implement backoff: retry with exponential delay on 429 errors |
+| MongoDB runs out of space | Data loss | Set cleanup: delete snapshots older than 90 days |
 
-## Sources Checked
+---
 
-- Cloud Run pricing: https://cloud.google.com/run/pricing
-- Vertex AI / Agent Engine pricing: https://cloud.google.com/vertex-ai/pricing
-- Agent Platform Gemini pricing: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-- Gemini Developer API pricing: https://ai.google.dev/gemini-api/docs/pricing
-- MongoDB Atlas pricing: https://www.mongodb.com/pricing
-- GitLab pricing: https://about.gitlab.com/pricing/
-- Three.js repository/license: https://github.com/mrdoob/three.js
-- React Three Fiber repository/license: https://github.com/pmndrs/react-three-fiber
-- Drei repository/license: https://github.com/pmndrs/drei
-- Ready Player Me Visage: https://github.com/readyplayerme/visage
-- Three.js RobotExpressive model: https://threejs.org/examples/models/gltf/RobotExpressive/
-- Ready Player Me Three.js boilerplate: https://github.com/egemenertugrul/wolf3d-readyplayerme-threejs-boilerplate
-- ThreeOverlay template: https://zalo.github.io/ThreeOverlay/
+## Feature Priorities
+
+### Must Have (MVP)
+
+1. Read README and understand project
+2. Crawl entire codebase
+3. Analyze code for issues
+4. Automatically create GitHub/GitLab issues
+5. Store analysis history
+
+### Should Have (Phase 2)
+
+6. Continuously monitor and re-analyze
+7. Auto-detect fixed issues and close them
+8. Trend detection and reporting
+9. Codebase/sprint alignment checking
+
+### Nice to Have (Phase 3+)
+
+10. Email alerts for new issues
+11. Slack integration
+12. Analytics dashboard
+13. Team collaboration features
+
+---
+
+## Success Metrics
+
+By end of Phase 1 (MVP):
+- ✅ Submit project link → get 3–5 relevant issues created automatically
+- ✅ 0 user approvals needed for issue creation
+- ✅ Issues have correct file paths and actionable recommendations
+- ✅ Analysis completes in < 2 minutes for typical project (100 files)
+- ✅ Cost stays under $10 per analysis
+
+By end of Phase 2 (Monitoring):
+- ✅ Issues auto-close when fixes detected
+- ✅ Trend reports show code health improving over time
+- ✅ False positive rate < 5%
+
+---
+
+## Definition of Done
+
+A feature is **complete** when:
+
+1. ✅ Goal is written and approved
+2. ✅ Test plan is written **before** code
+3. ✅ Implementation passes all tests
+4. ✅ Security review completed (tokens, permissions)
+5. ✅ Cost impact documented
+6. ✅ Documentation updated
+7. ✅ Deployed to staging and verified
+8. ✅ Daily log updated with results

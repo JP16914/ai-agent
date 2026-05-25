@@ -55,9 +55,9 @@ const authors = [
     image: "/author-thien.png"
   },
   {
-    name: "phuoc nguyen",
-    role: "Banana-cat release buddy",
-    image: "/author-phuoc.jpg"
+    name: "phuoc tran",
+    role: "Full-stack engineers",
+    image: "/author-phuoc.png"
   }
 ];
 

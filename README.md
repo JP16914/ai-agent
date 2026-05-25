@@ -1,86 +1,312 @@
 # DevFlow Agent
 
-DevFlow Agent is an AI sprint, code-risk, bug-memory, and release-readiness manager for small engineering teams.
-The current UI uses the Voxel AI Chat design system from the supplied zip: frosted sidebar, teal active conversation pill, threaded chat bubbles, chip composer, and footprint-style avatar marks.
-It also uses the supplied author assets for `thien nguyen` and `phuoc nguyen` in the project author rail.
+DevFlow Agent is an **AI autonomous agent** that continuously monitors your GitHub or GitLab project, understands your codebase and sprint goals, detects problems, automatically creates tracking issues, and closes them as problems are resolved.
 
-## First Goal
+## The Workflow
 
-The first implementation goal is Phase 0: Project Foundation.
+### User Submits Project Link
 
-Phase 0 is complete when the app has:
+```
+User: "Analyze https://github.com/my-team/my-app"
+```
 
-- A TypeScript/Next.js project scaffold.
-- Baseline scripts for development, build, typecheck, lint, and tests.
-- Environment validation.
-- A real-source upload flow that starts empty until the developer provides files or repository access.
-- A Voxel AI Chat-style shell for release readiness, GitLab write safety, and MongoDB bug memory.
-- First tests for the foundation.
+### Agent Executes (Fully Autonomous)
+
+1. **Reads Project Documentation**
+   - Fetches and parses README.md and markdown docs
+   - Extracts project goal, architecture, tech stack
+   - Understands sprint/release plans from documentation
+
+2. **Crawls Entire Codebase**
+   - Recursively reads all code files
+   - Analyzes file structure and dependencies
+   - Identifies risky, complex, and untested code
+
+3. **Reads Sprint Board**
+   - Fetches GitHub Projects or GitLab Milestones
+   - Extracts open, in-progress, and closed issues
+   - Maps issue topics to codebase areas
+
+4. **Analyzes for Problems**
+   - Code quality issues (optimization, anti-patterns)
+   - Test coverage gaps
+   - Performance bottlenecks
+   - Security vulnerabilities
+   - Dependency issues
+
+5. **Verifies Alignment**
+   - Checks if sprint board topics match code changes
+   - Identifies orphaned issues (sprint issues with no code)
+   - Identifies hidden problems (code issues not in sprint)
+
+6. **Automatically Creates Issues**
+   - Creates GitHub/GitLab issues for each detected problem
+   - Adds detailed descriptions and recommendations
+   - Links related files and commits
+   - **No approval needed** (agent decides autonomously)
+
+7. **Saves Analysis to MongoDB**
+   - Stores codebase snapshot
+   - Records all detected issues and scores
+   - Stores sprint board state for comparison
+
+### User Re-Submits Same Project Link (One Week Later)
+
+```
+User: "Analyze https://github.com/my-team/my-app"
+```
+
+### Agent Re-Checks Everything
+
+1. **Compares Current State vs. Previous Run**
+   - Identifies code changes since last analysis
+   - Detects which old issues were fixed
+   - Finds new issues introduced
+
+2. **Auto-Moves Fixed Issues**
+   - When a commit fixes an issue, agent automatically moves it:
+     - From "To Do" → "In Progress" → "Resolved"
+   - Adds comment explaining the fix
+
+3. **Creates Issues for New Problems**
+   - Analyzes new code
+   - Creates issues for new problems
+   - Links to sprint board
+
+4. **Generates Trend Report**
+   - Shows code health trend over time
+   - Highlights repeated problems
+   - Recommends focus areas
+
+---
 
 ## Local Setup
 
+### Prerequisites
+
+- Node.js ≥ 24.0.0
+- MongoDB (local or Atlas)
+- GitHub or GitLab project with read token
+
+### Installation
+
 ```powershell
+# Clone and install
 npm.cmd install
+
+# Copy environment template
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+
+# Edit .env with your settings
+# - GITHUB_TOKEN or GITLAB_READ_TOKEN
+# - MONGODB_URI
+# - PROJECT_ID or PROJECT_URL
+
+# Verify setup
 npm.cmd run verify
+
+# Start development server
 npm.cmd run dev
 ```
 
-Then open `http://localhost:3000`.
+Then open `http://localhost:3000` and submit a project link.
+
+---
 
 ## MongoDB Setup
 
-The backend now has real API routes for chat turns and bug memory:
+MongoDB stores:
+- **Project analysis snapshots** (codebase state at each check)
+- **Detected issues** (problems found and their status)
+- **Issue history** (when issues were created/resolved/reopened)
+- **Sprint board snapshots** (milestone state over time)
+- **Trend data** (code health metrics)
 
-- `POST /api/chat` builds the agent reply on the server and saves chat/release reports when MongoDB is configured.
-- `GET /api/bug-memory?projectId=local-devflow-agent` reads saved bug-memory records.
-- `POST /api/bug-memory` saves bug-memory records for future release checks.
-
-MongoDB is required for persistent memory. It is not required just to open the UI or run uploaded-file release checks.
-
-Use one of these options:
-
-- MongoDB Atlas: set `MONGODB_URI` in `.env` to your Atlas connection string.
-- Local MongoDB without Docker: install MongoDB locally and use `mongodb://localhost:27017/devflow_agent`.
-- Local MongoDB with Docker: run `docker compose up -d mongodb`, then use `mongodb://localhost:27017/devflow_agent`.
-
-Docker is optional. Use it if you want a quick local MongoDB without installing MongoDB directly.
-
-## Docker Setup
-
-To run the full app stack in Docker:
+### Option 1: MongoDB Atlas (Cloud)
 
 ```powershell
+# Get your connection string from MongoDB Atlas
+# Set in .env:
+MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/devflow_agent
+```
+
+### Option 2: Local MongoDB with Docker
+
+```powershell
+# Start MongoDB in Docker
+docker compose up -d mongodb
+
+# Set in .env:
+MONGODB_URI=mongodb://localhost:27017/devflow_agent
+```
+
+### Option 3: Local MongoDB (Manual Install)
+
+```powershell
+# Install MongoDB locally, then set:
+MONGODB_URI=mongodb://localhost:27017/devflow_agent
+```
+
+---
+
+## GitHub Setup
+
+1. Create a personal access token: https://github.com/settings/tokens
+2. Select scopes: `repo`, `read:user`, `read:project`
+3. Add to `.env`:
+   ```env
+   GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
+   ```
+
+---
+
+## GitLab Setup
+
+1. Create a personal access token: https://gitlab.com/-/user_settings/personal_access_tokens
+2. Select scopes: `api`, `read_repository`, `read_api`
+3. Add to `.env`:
+   ```env
+   GITLAB_READ_TOKEN=glpat_xxxxxxxxxxxxx
+   GITLAB_BASE_URL=https://gitlab.com
+   ```
+
+---
+
+## Docker (Full Stack)
+
+To run the entire app in Docker:
+
+```powershell
+# Build and start
 docker compose up --build
+
+# View logs
+docker compose logs -f app
+
+# Stop
+docker compose down
 ```
 
 Then open `http://localhost:3000`.
 
-Useful Docker commands:
+The Docker setup includes:
+- Next.js app on port 3000
+- MongoDB on port 27017
+- Environment configuration for container networking
 
-```powershell
-docker compose up --build -d
-docker compose logs -f app
-docker compose down
-docker compose down -v
+---
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Start development server with hot reload |
+| `npm run build` | Build for production |
+| `npm start` | Start production server |
+| `npm run typecheck` | Check TypeScript types |
+| `npm test` | Run unit and integration tests |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run lint` | Check code quality and style |
+| `npm run verify` | Run typecheck + tests (same as CI) |
+
+---
+
+## Project Structure
+
+```
+ai-agent/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── chat/              # Chat backend (uploads, requests, replies)
+│   │   │   ├── bug-memory/        # Bug memory CRUD
+│   │   │   └── release-readiness/ # Release readiness analysis
+│   │   ├── page.tsx               # Main chat page
+│   │   └── layout.tsx             # Root layout
+│   ├── components/
+│   │   └── devflow-agent-chat.tsx # Chat UI component
+│   └── lib/
+│       ├── agent-chat.ts          # Chat request handling
+│       ├── release-readiness.ts   # Scoring engine
+│       ├── project-sources.ts     # GitHub/GitLab/MongoDB readers
+│       ├── mongodb.ts             # MongoDB connection
+│       └── env.ts                 # Environment validation
+├── planning.md                     # Project plan and MVP criteria
+├── design.md                       # Architecture and design decisions
+├── codex.md                        # Daily execution log
+└── README.md                       # This file
 ```
 
-Inside Docker, the app connects to MongoDB through the compose service name:
+---
 
-```env
-MONGODB_URI=mongodb://mongodb:27017/devflow_agent
-```
+## Features
 
-The default Docker compose setup passes only non-secret local settings. Add GitLab tokens to the compose environment only when you are ready to test connected GitLab reads/writes, and do not paste `docker compose config` output publicly because it can expand secrets.
+✅ **Working Now**
+- Chat interface with file upload
+- Release readiness scoring
+- GitHub/GitLab data fetching (when configured)
+- MongoDB persistence for chat and analysis
+- Bug memory lookup
 
-For local non-Docker development, keep using:
+🚧 **In Development**
+- Automatic codebase analysis
+- Automatic issue creation (no approval gate)
+- Continuous monitoring loop (scheduled re-checks)
+- Auto issue status updates (detect fixes, close issues)
+- Codebase/sprint alignment verification
 
-```env
-MONGODB_URI=mongodb://localhost:27017/devflow_agent
-```
+---
 
-## Project Docs
+## Current Phase
 
-- `planning.md`: test-first project plan and cost planning.
-- `codex.md`: daily execution log and operating rules.
-- `design.md`: frontend, chat UI, and system architecture.
+**Phase 0: Foundation** ✅ Complete
+- TypeScript/Next.js scaffold
+- Development, build, typecheck, lint, test scripts
+- Environment validation
+- File upload flow
+- Release readiness scoring
+
+**Phase 1: MVP Backend** 🚧 In Progress
+- Automatic codebase analysis for issues
+- Automatic GitHub/GitLab issue creation
+- MongoDB storage for analysis history
+
+**Phase 2: Autonomous Loop** 📋 Planned
+- Continuous monitoring (daily/weekly schedule)
+- Automatic issue status updates
+- Codebase/sprint alignment checking
+- Trend detection and reporting
+
+**Phase 3: Frontend Polish** 📋 Planned
+- Dashboard with trend visualization
+- Analysis history timeline
+- Issue creation and status logs
+
+---
+
+## Documentation
+
+- **[planning.md](planning.md)** - MVP goals, test strategy, cost analysis, and implementation phases
+- **[design.md](design.md)** - Architecture, API surface, and security model
+- **[codex.md](codex.md)** - Daily execution log and status updates
+
+---
+
+## Cost
+
+Estimated monthly cost (1,000 project checks/month):
+- **Model tokens** (analysis): ~$16–$25
+- **Cloud Run** (API backend): ~$2–$5
+- **MongoDB Atlas** (Flex): ~$8–$30
+- **GitHub/GitLab**: Free tier available
+- **Total**: ~$30–$60/month
+
+See [planning.md](planning.md) for detailed cost breakdown and budget alerts.
+
+---
+
+## Support & Feedback
+
+For issues or feedback, visit:
+- GitHub: [Issues](https://github.com/anthropics/claude-code/issues)
+- Documentation: See `planning.md`, `design.md`, `codex.md`

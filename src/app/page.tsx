@@ -1,5 +1,5 @@
-import { DevFlowAgentChat } from "@/components/devflow-agent-chat";
+import { DevFlowAgentAnalyzer } from "@/components/devflow-agent-analyzer";
 
 export default function Home() {
-  return <DevFlowAgentChat />;
+  return <DevFlowAgentAnalyzer />;
 }
